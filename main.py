@@ -1,6 +1,8 @@
 import argparse
 import logging
+import sqlite3
 from pathlib import Path
+from src.alerts import AlertManager, AlertRepository, SEVERITIES
 
 from src.capture.live_capture import capture_live
 from src.capture.pcap_reader import read_pcap
@@ -77,11 +79,27 @@ def build_parser():
         default=Path("output/alerts.jsonl"),
         help="JSON Lines output path for Detection Events",
     )
+    parser.add_argument("--alert-db", type=Path, help="Persist managed alerts in SQLite (requires --rules)")
+    parser.add_argument("--min-severity", choices=SEVERITIES, default="LOW")
+    parser.add_argument("--suppress-sid", type=_positive_sid, action="append", default=[])
+    parser.add_argument("--aggregation-window", type=int, default=60, metavar="SECONDS")
+    parser.add_argument("--no-aggregation", action="store_true")
     return parser
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    repository = manager = None
     try:
+        if args.alert_db:
+            if not args.rules:
+                raise ValueError("--alert-db requires --rules")
+            other_paths = [args.output, args.flow_output, args.alert_output, args.pcap, *args.rules]
+            if any(args.alert_db.resolve() == Path(p).resolve() for p in other_paths if p):
+                raise ValueError("alert database needs a separate path")
+            repository = AlertRepository(args.alert_db)
+            manager = AlertManager(repository, min_severity=args.min_severity,
+                                   suppressed_sids=args.suppress_sid,
+                                   window_seconds=None if args.no_aggregation else args.aggregation_window)
         configure_logging()
         output_file = prepare_output(args.output, truncate=args.overwrite)
         flow_output = (
@@ -111,33 +129,46 @@ def main(argv=None):
             invalid_event_policy=args.invalid_event_policy,
             unsupported_data_policy=args.unsupported_data_policy,
         )
-    except OSError as exc:
-        print(f"[ERROR] Could not prepare output: {exc}")
-        return 2
-    except ValueError as exc:
-        print(f"[ERROR] Invalid processing configuration: {exc}")
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        if repository:
+            repository.close()
+        print(f"[ERROR] {exc}")
         return 2
 
     source = "live" if args.interface else "pcap"
     if core_engine is not None:
         _log_rule_load(core_engine)
+    storage_failed = False
+
+    def handle_detection(detection):
+        nonlocal storage_failed
+        if manager:
+            try:
+                _, reason = manager.process(detection)
+                if reason:
+                    logger.info("Detection SID %s: %s", detection.sid, reason)
+            except sqlite3.Error:
+                storage_failed = True
+                logger.exception("Could not persist managed alert")
+        write_event(detection, alert_output)
+
     pipeline_handler = build_pipeline_handler(
         source,
         lambda event: write_event(event, output_file),
         config=config,
         flow_handler=(lambda flow: write_flow(flow, flow_output)) if flow_output else None,
         core_engine=core_engine,
-        detection_handler=(
-            (lambda detection: write_event(detection, alert_output))
-            if alert_output
-            else None
-        ),
+        detection_handler=handle_detection if alert_output else None,
     )
-    if args.interface:
-        stats = capture_live(args.interface, packet_handler=pipeline_handler)
-    else:
-        stats = read_pcap(args.pcap, packet_handler=pipeline_handler)
-    pipeline_handler.flush()
+    try:
+        if args.interface:
+            stats = capture_live(args.interface, packet_handler=pipeline_handler)
+        else:
+            stats = read_pcap(args.pcap, packet_handler=pipeline_handler)
+        pipeline_handler.flush()
+    finally:
+        if repository:
+            repository.close()
 
     if stats.error:
         print(f"[ERROR] {stats.error}")
@@ -157,7 +188,7 @@ def main(argv=None):
             f"matches={statistics.matches}, "
             f"detections={pipeline_handler.detections_generated}"
         )
-    return 0
+    return 1 if storage_failed else 0
 
 
 def _positive_sid(value):
