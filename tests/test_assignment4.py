@@ -94,3 +94,20 @@ def test_TC09_persistence(tmp_path):
         alert, _ = AlertManager(repo).process(event())
     with closing(AlertRepository(path, readonly=True)) as reopened:
         assert list(reopened.query()) == [alert]
+
+
+@pytest.fixture
+def populated(repo):
+    manager = AlertManager(repo)
+    for changes in ({}, {}, {"timestamp": "2026-11-01T01:00:00Z"},
+                    {"sid": 8, "src_ip": "192.0.2.3", "dest_ip": "192.0.2.4", "protocol": "tcp",
+                     "application_protocol": "HTTP", "classtype": "web", "priority": 1}):
+        manager.process(event(**changes))
+    return repo
+
+
+def test_TC10_filtered_query(populated):
+    rows = list(populated.query(start="2026-11-01T07:00:00+07:00", end="2026-11-01T01:00:00Z",
+                                severity="HIGH", sid=7, src_ip="192.0.2.1", dst_ip="192.0.2.2"))
+    assert len(rows) == 1 and rows[0].count == 2
+    assert list(populated.query(sid=7, dst_ip="192.0.2.4")) == []
