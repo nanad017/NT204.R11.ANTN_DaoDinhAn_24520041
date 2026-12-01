@@ -126,3 +126,10 @@ def test_TC12_rankings(populated):
     for name, expected in (("sid", 7), ("src_ip", "192.0.2.1"), ("dst_ip", "192.0.2.2"),
                            ("classtype", "dns-activity")):
         assert report["top"][name] == [{name: expected, "alerts": 2}]
+
+
+def test_TC13_protocol_time(populated):
+    report = generate_report(populated)
+    assert report["by_protocol"] == {"UDP": 2, "TCP": 1}
+    assert report["by_application_protocol"] == {"dns": 2, "http": 1}
+    assert report["alerts_per_hour"] == {"2026-11-01T00:00:00Z": 2, "2026-11-01T01:00:00Z": 1}
