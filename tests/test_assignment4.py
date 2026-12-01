@@ -48,3 +48,10 @@ def test_TC03_invalid(repo):
         alert, reason = manager.process(invalid)
         assert alert is None and reason.startswith("invalid detection:")
     assert list(repo.query()) == []
+
+
+def test_TC04_min_severity(repo):
+    manager = AlertManager(repo, min_severity="HIGH")
+    assert manager.process(event(priority=3)) == (None, "below minimum severity")
+    assert manager.process(event(priority=2))[0].severity == "HIGH"
+    assert len(list(repo.query())) == 1
