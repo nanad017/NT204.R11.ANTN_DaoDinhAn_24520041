@@ -78,3 +78,11 @@ def test_TC07_aggregate_inclusive_window(repo):
     group, = repo.query()
     assert (group.count, group.first_seen, group.last_seen) == (
         3, "2026-11-01T00:00:00.000000+00:00", "2026-11-01T00:01:00.000000+00:00")
+
+
+def test_TC08_outside_window(repo):
+    manager = AlertManager(repo, window_seconds=60)
+    manager.process(event())
+    manager.process(event(timestamp="2026-11-01T00:00:59Z"))
+    manager.process(event(timestamp="2026-11-01T00:01:00.000001Z"))
+    assert [a.count for a in repo.query()] == [2, 1]

@@ -1,0 +1,6 @@
+============================= test session starts ==============================
+collecting ... collected 14 items / 13 deselected / 1 selected
+
+tests/test_assignment4.py::test_TC08_outside_window PASSED               [100%]
+
+======================= 1 passed, 13 deselected in 0.04s =======================
