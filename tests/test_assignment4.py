@@ -111,3 +111,11 @@ def test_TC10_filtered_query(populated):
                                 severity="HIGH", sid=7, src_ip="192.0.2.1", dst_ip="192.0.2.2"))
     assert len(rows) == 1 and rows[0].count == 2
     assert list(populated.query(sid=7, dst_ip="192.0.2.4")) == []
+
+
+def test_TC11_report_counts(populated):
+    report = generate_report(populated)
+    assert (report["total_alerts"], report["total_count"]) == (3, 4)
+    assert report["severity"] == {"LOW": 0, "MEDIUM": 0, "HIGH": 2, "CRITICAL": 1}
+    empty = generate_report(populated, start="2027-01-01")
+    assert empty["total_alerts"] == empty["total_count"] == 0 and empty["top"]["sid"] == []
