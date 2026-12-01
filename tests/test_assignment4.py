@@ -39,3 +39,12 @@ def test_TC02_priority(repo):
     manager = AlertManager(repo, window_seconds=None)
     for priority, severity in [(1, "CRITICAL"), (2, "HIGH"), (3, "MEDIUM"), (4, "LOW"), (None, "LOW")]:
         assert manager.process(event(priority=priority))[0].severity == severity
+
+
+def test_TC03_invalid(repo):
+    manager = AlertManager(repo)
+    for invalid in (object(), event(timestamp="bad"), event(sid=True), event(msg=" "),
+                    event(src_ip="bad"), event(protocol="???"), event(flow_id=None)):
+        alert, reason = manager.process(invalid)
+        assert alert is None and reason.startswith("invalid detection:")
+    assert list(repo.query()) == []
