@@ -119,3 +119,10 @@ def test_TC11_report_counts(populated):
     assert report["severity"] == {"LOW": 0, "MEDIUM": 0, "HIGH": 2, "CRITICAL": 1}
     empty = generate_report(populated, start="2027-01-01")
     assert empty["total_alerts"] == empty["total_count"] == 0 and empty["top"]["sid"] == []
+
+
+def test_TC12_rankings(populated):
+    report = generate_report(populated, top_n=1)
+    for name, expected in (("sid", 7), ("src_ip", "192.0.2.1"), ("dst_ip", "192.0.2.2"),
+                           ("classtype", "dns-activity")):
+        assert report["top"][name] == [{name: expected, "alerts": 2}]
