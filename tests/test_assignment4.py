@@ -55,3 +55,10 @@ def test_TC04_min_severity(repo):
     assert manager.process(event(priority=3)) == (None, "below minimum severity")
     assert manager.process(event(priority=2))[0].severity == "HIGH"
     assert len(list(repo.query())) == 1
+
+
+def test_TC05_suppressed_sid(repo):
+    manager = AlertManager(repo, suppressed_sids=[7])
+    assert manager.process(event()) == (None, "suppressed SID")
+    manager.process(event(sid=8))
+    assert [a.sid for a in repo.query()] == [8]
