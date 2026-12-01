@@ -62,3 +62,10 @@ def test_TC05_suppressed_sid(repo):
     assert manager.process(event()) == (None, "suppressed SID")
     manager.process(event(sid=8))
     assert [a.sid for a in repo.query()] == [8]
+
+
+def test_TC06_independent_groups(repo):
+    manager = AlertManager(repo)
+    for changes in ({}, {"sid": 8}, {"src_ip": "192.0.2.3"}, {"dest_ip": "192.0.2.4"}):
+        manager.process(event(**changes))
+    assert [a.count for a in repo.query()] == [1] * 4
