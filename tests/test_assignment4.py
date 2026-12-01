@@ -33,3 +33,9 @@ def test_TC01_valid_and_unique(repo):
     assert (first.first_seen, first.last_seen, first.count) == ("2026-11-01T00:00:00.000000+00:00",) * 2 + (1,)
     assert (first.sid, first.message, first.src_ip, first.dst_ip, first.protocol,
             first.application_protocol, first.flow_id) == (7, "DNS activity", "192.0.2.1", "192.0.2.2", "UDP", "dns", 4)
+
+
+def test_TC02_priority(repo):
+    manager = AlertManager(repo, window_seconds=None)
+    for priority, severity in [(1, "CRITICAL"), (2, "HIGH"), (3, "MEDIUM"), (4, "LOW"), (None, "LOW")]:
+        assert manager.process(event(priority=priority))[0].severity == severity
