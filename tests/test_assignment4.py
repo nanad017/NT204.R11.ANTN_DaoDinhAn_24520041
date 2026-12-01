@@ -1,0 +1,35 @@
+import json
+from contextlib import closing
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from main import main as capture
+from report import generate_report, main as report_cli
+from src.alerts import AlertManager, AlertRepository
+from src.core_engine.models import DetectionEvent
+
+
+def event(**changes):
+    base = DetectionEvent(timestamp="2026-11-01T07:00:00+07:00", sid=7, rev=1,
+                          msg=" DNS activity ", src_ip="192.0.2.1", dest_ip="192.0.2.2",
+                          protocol="udp", application_protocol="DNS", flow_id=4,
+                          priority=2, classtype="dns-activity")
+    return replace(base, **changes)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    with closing(AlertRepository(tmp_path / "alerts.sqlite")) as repository:
+        yield repository
+
+
+def test_TC01_valid_and_unique(repo):
+    manager = AlertManager(repo, window_seconds=None)
+    first, reason = manager.process(event())
+    second, _ = manager.process(event())
+    assert reason is None and first.alert_id != second.alert_id
+    assert (first.first_seen, first.last_seen, first.count) == ("2026-11-01T00:00:00.000000+00:00",) * 2 + (1,)
+    assert (first.sid, first.message, first.src_ip, first.dst_ip, first.protocol,
+            first.application_protocol, first.flow_id) == (7, "DNS activity", "192.0.2.1", "192.0.2.2", "UDP", "dns", 4)
