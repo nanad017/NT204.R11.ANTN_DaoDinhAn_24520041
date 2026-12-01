@@ -133,3 +133,19 @@ def test_TC13_protocol_time(populated):
     assert report["by_protocol"] == {"UDP": 2, "TCP": 1}
     assert report["by_application_protocol"] == {"dns": 2, "http": 1}
     assert report["alerts_per_hour"] == {"2026-11-01T00:00:00Z": 2, "2026-11-01T01:00:00Z": 1}
+
+
+def test_TC14_capture_to_report(tmp_path, capsys):
+    root = Path(__file__).resolve().parents[1]
+    db, raw = tmp_path / "alerts.sqlite", tmp_path / "detections.jsonl"
+    assert capture(["--pcap", str(root / "TEST/assignment1/http_get/input.pcap"),
+                    "--rules", str(root / "rules/assignment3.rules"), "--alert-db", str(db),
+                    "--output", str(tmp_path / "events.jsonl"), "--alert-output", str(raw)]) == 0
+    capsys.readouterr()
+    assert report_cli(["--alert-db", str(db), "--format", "json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["total_count"] == len(raw.read_text().splitlines()) > 0
+    assert report_cli(["--alert-db", str(db)]) == 0
+    output = capsys.readouterr().out
+    assert "IDS SECURITY REPORT" in output
+    assert f"Total alerts: {report['total_alerts']} | Total detections in groups: {report['total_count']}" in output

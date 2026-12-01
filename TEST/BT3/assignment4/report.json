@@ -1,0 +1,79 @@
+{
+  "from": null,
+  "to": null,
+  "total_alerts": 4,
+  "total_count": 4,
+  "severity": {
+    "LOW": 0,
+    "MEDIUM": 2,
+    "HIGH": 2,
+    "CRITICAL": 0
+  },
+  "top_n": 5,
+  "top": {
+    "sid": [
+      {
+        "sid": 3000002,
+        "alerts": 2
+      },
+      {
+        "sid": 3000001,
+        "alerts": 1
+      },
+      {
+        "sid": 3000003,
+        "alerts": 1
+      }
+    ],
+    "classtype": [
+      {
+        "classtype": "web-application-activity",
+        "alerts": 3
+      },
+      {
+        "classtype": "protocol-command-decode",
+        "alerts": 1
+      }
+    ],
+    "src_ip": [
+      {
+        "src_ip": "145.254.160.237",
+        "alerts": 4
+      }
+    ],
+    "dst_ip": [
+      {
+        "dst_ip": "65.208.228.223",
+        "alerts": 2
+      },
+      {
+        "dst_ip": "145.253.2.203",
+        "alerts": 1
+      },
+      {
+        "dst_ip": "216.239.59.99",
+        "alerts": 1
+      }
+    ]
+  },
+  "by_sid": {
+    "3000002": 2,
+    "3000001": 1,
+    "3000003": 1
+  },
+  "by_classtype": {
+    "web-application-activity": 3,
+    "protocol-command-decode": 1
+  },
+  "by_protocol": {
+    "TCP": 3,
+    "UDP": 1
+  },
+  "by_application_protocol": {
+    "http": 3,
+    "dns": 1
+  },
+  "alerts_per_hour": {
+    "2004-05-13T10:00:00Z": 4
+  }
+}

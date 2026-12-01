@@ -1,0 +1,13 @@
+IDS SECURITY REPORT
+Period (UTC): * -> *
+Total alerts: 4 | Total detections in groups: 4
+severity: LOW=0, MEDIUM=2, HIGH=2, CRITICAL=0
+by_sid: 3000002=2, 3000001=1, 3000003=1
+by_classtype: web-application-activity=3, protocol-command-decode=1
+by_protocol: TCP=3, UDP=1
+by_application_protocol: http=3, dns=1
+alerts_per_hour: 2004-05-13T10:00:00Z=4
+Top sid: 3000002 (2), 3000001 (1), 3000003 (1)
+Top classtype: web-application-activity (3), protocol-command-decode (1)
+Top src_ip: 145.254.160.237 (4)
+Top dst_ip: 65.208.228.223 (2), 145.253.2.203 (1), 216.239.59.99 (1)
