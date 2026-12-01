@@ -86,3 +86,11 @@ def test_TC08_outside_window(repo):
     manager.process(event(timestamp="2026-11-01T00:00:59Z"))
     manager.process(event(timestamp="2026-11-01T00:01:00.000001Z"))
     assert [a.count for a in repo.query()] == [2, 1]
+
+
+def test_TC09_persistence(tmp_path):
+    path = tmp_path / "alerts.sqlite"
+    with closing(AlertRepository(path)) as repo:
+        alert, _ = AlertManager(repo).process(event())
+    with closing(AlertRepository(path, readonly=True)) as reopened:
+        assert list(reopened.query()) == [alert]
