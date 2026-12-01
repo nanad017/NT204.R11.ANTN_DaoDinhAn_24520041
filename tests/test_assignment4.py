@@ -69,3 +69,12 @@ def test_TC06_independent_groups(repo):
     for changes in ({}, {"sid": 8}, {"src_ip": "192.0.2.3"}, {"dest_ip": "192.0.2.4"}):
         manager.process(event(**changes))
     assert [a.count for a in repo.query()] == [1] * 4
+
+
+def test_TC07_aggregate_inclusive_window(repo):
+    manager = AlertManager(repo, window_seconds=60)
+    for time in ("00:00:30", "00:00:00", "00:01:00"):
+        manager.process(event(timestamp="2026-11-01T" + time + "Z"))
+    group, = repo.query()
+    assert (group.count, group.first_seen, group.last_seen) == (
+        3, "2026-11-01T00:00:00.000000+00:00", "2026-11-01T00:01:00.000000+00:00")
